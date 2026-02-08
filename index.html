@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Peak Streams - Live Football Streams</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        main: '#024f79',
+                        danger: '#df282a',
+                        accent: '#18cad8'
+                    }
+                }
+            }
+        }
+    </script>
+    <script src="https://unpkg.com/vue@3/dist/vue.global.prod.js"></script>
+</head>
+
+<body :class="darkMode ? 'bg-gray-900 text-gray-100' : 'bg-gray-50 text-gray-900'">
+
+    <div id="app" class="flex flex-col min-h-screen">
+
+        <!-- Header -->
+        <header :class="darkMode ? 'bg-gray-800 text-gray-100 shadow-md' : 'bg-white text-gray-900 shadow-md'"
+            class="sticky top-0 z-50">
+            <div class="max-w-6xl mx-auto flex justify-between items-center p-4">
+                <a href="/">
+                    <h1 class="text-2xl font-bold text-main">
+                        <img src="./peakstreams.png" alt="Peak Streams Logo" class="h-20 w-auto mr-2 inline"> Peak
+                        Streams
+                    </h1>
+                </a>
+                <nav class="space-x-4 flex items-center">
+                    <button @click="navigate('home')"
+                        :class="currentPage==='home' ? 'text-main font-bold border-b-2 border-main' : darkMode ? 'text-gray-300' : 'text-gray-600'"
+                        class="hover:text-accent transition pb-1">Home</button>
+                    <button @click="navigate('about')"
+                        :class="currentPage==='about' ? 'text-main font-bold border-b-2 border-main' : darkMode ? 'text-gray-300' : 'text-gray-600'"
+                        class="hover:text-accent transition pb-1">About</button>
+                    <button @click="navigate('privacy')"
+                        :class="currentPage==='privacy' ? 'text-main font-bold border-b-2 border-main' : darkMode ? 'text-gray-300' : 'text-gray-600'"
+                        class="hover:text-accent transition pb-1">Privacy Policy</button>
+                    <button @click="navigate('contact')"
+                        :class="currentPage==='contact' ? 'text-main font-bold border-b-2 border-main' : darkMode ? 'text-gray-300' : 'text-gray-600'"
+                        class="hover:text-accent transition pb-1">Contact</button>
+                         <a href="https://github.com/ElectronSz/peak-streams" target="_blank" 
+           class="flex items-center space-x-1 text-accent hover:text-main">
+            <!-- GitHub Icon -->
+            <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
+                <path fill-rule="evenodd" clip-rule="evenodd"
+                      d="M12 0C5.372 0 0 5.372 0 12c0 5.303 3.438 9.8 8.205 11.387.6.11.82-.26.82-.577v-2.234c-3.338.724-4.033-1.61-4.033-1.61-.546-1.387-1.333-1.756-1.333-1.756-1.09-.745.082-.729.082-.729 1.205.085 1.84 1.236 1.84 1.236 1.07 1.834 2.807 1.304 3.492.997.108-.775.418-1.305.76-1.605-2.665-.305-5.467-1.332-5.467-5.932 0-1.31.467-2.382 1.235-3.222-.124-.303-.535-1.523.117-3.176 0 0 1.008-.322 3.3 1.23a11.5 11.5 0 0 1 3-.404c1.02.005 2.046.138 3 .404 2.288-1.552 3.294-1.23 3.294-1.23.653 1.653.242 2.873.118 3.176.77.84 1.233 1.912 1.233 3.222 0 4.61-2.807 5.624-5.48 5.921.43.37.823 1.102.823 2.222v3.293c0 .32.218.694.825.576C20.565 21.796 24 17.3 24 12c0-6.628-5.372-12-12-12z"/>
+            </svg>
+        </a>
+                    <!-- <button @click="toggleDarkMode"
+                        class="ml-4 px-2 py-1 rounded border border-main hover:bg-main hover:text-white transition">
+                        {{ darkMode ? '🌙 Dark' : '☀️ Light' }}
+                    </button> -->
+                </nav>
+            </div>
+        </header>
+
+        <!-- Main content -->
+        <main :class="darkMode ? 'bg-gray-900 text-gray-100' : 'bg-gray-50 text-gray-900'"
+            class="flex-1 max-w-6xl mx-auto p-4 w-full">
+
+            <!-- Home Page -->
+            <div v-if="currentPage==='home'">
+                <!-- Tabs -->
+                <div class="flex justify-center mb-4">
+                    <button @click="tab='live'"
+                        :class="tab==='live' ? 'bg-main text-white' : 'bg-gray-200 text-gray-700 dark:bg-gray-700 dark:text-gray-200'"
+                        class="px-4 py-2 rounded-l-lg hover:bg-main hover:text-white transition">Live</button>
+                    <button @click="tab='upcoming'"
+                        :class="tab==='upcoming' ? 'bg-main text-white' : 'bg-gray-200 text-gray-700 dark:bg-gray-700 dark:text-gray-200'"
+                        class="px-4 py-2 rounded-r-lg hover:bg-main hover:text-white transition">Upcoming</button>
+                </div>
+
+                <!-- Matches -->
+                <div v-if="filteredMatches.length">
+                    <div v-for="(matches, league) in groupedMatches" :key="league" class="mb-6">
+                        <h2 class="text-xl font-bold mb-2 border-b pb-1 border-main">{{ league }}</h2>
+                        <div class="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+                            <div v-for="match in paginated(matches)" :key="match.id"
+                                class="bg-white dark:bg-gray-800 rounded-xl shadow-md overflow-hidden cursor-pointer hover:scale-105 transition-transform relative"
+                                @click="openMatch(match.id)">
+                                <div class="relative">
+                                    <img :src="match.poster" :alt="match.title"
+                                        class="w-full h-48 object-cover rounded-t-xl">
+                                    <div class="absolute top-2 left-2 px-2 py-1 rounded text-xs font-bold text-white"
+                                        :class="match.date <= Date.now() ? 'bg-danger' : 'bg-main'"
+                                        :title="tooltipInfo(match)">
+                                        {{ matchStatusText(match) }}
+                                    </div>
+                                    <div class="absolute top-2 right-2 cursor-pointer"
+                                        @click.stop="toggleFavorite(match)">
+                                        <span v-if="isFavorite(match)" class="text-danger">⭐</span>
+                                        <span v-else class="text-gray-400">☆</span>
+                                    </div>
+                                    <div
+                                        class="absolute bottom-0 left-0 right-0 bg-main bg-opacity-70 p-2 text-white font-semibold text-lg truncate">
+                                        {{ match.title }}
+                                    </div>
+                                </div>
+                                <div class="p-4 flex justify-between items-center">
+                                    <div class="flex items-center space-x-2">
+                                        <img :src="match.teams.home.badge"
+                                            class="w-10 h-10 rounded-full border border-gray-200 object-contain">
+                                        <span class="font-medium truncate">{{ match.teams.home.name }}</span>
+                                    </div>
+                                    <span class="font-bold text-gray-700 dark:text-gray-200">VS</span>
+                                    <div class="flex items-center space-x-2">
+                                        <span class="font-medium truncate">{{ match.teams.away.name }}</span>
+                                        <img :src="match.teams.away.badge"
+                                            class="w-10 h-10 rounded-full border border-gray-200 object-contain">
+                                    </div>
+                                </div>
+                                <div v-if="tab==='upcoming'"
+                                    class="p-2 text-center text-gray-700 dark:text-gray-200 font-medium">
+                                    Starts in: {{ countdown(match.date) }}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Pagination -->
+                    <div class="flex justify-center space-x-2 mt-6">
+                        <button v-for="pageNum in totalPages(filteredMatches)" :key="pageNum"
+                            @click="currentPageNum = pageNum"
+                            :class="currentPageNum===pageNum ? 'bg-main text-white' : 'bg-gray-200 text-gray-700 dark:bg-gray-700 dark:text-gray-200'"
+                            class="px-3 py-1 rounded hover:bg-main hover:text-white transition">
+                            {{ pageNum }}
+                        </button>
+                    </div>
+
+                </div>
+
+                <p v-else class="text-center text-gray-500 dark:text-gray-400 mt-10">No matches found.</p>
+            </div>
+
+            <!-- About Page -->
+            <div v-if="currentPage==='about'" class="bg-white dark:bg-gray-800 rounded-xl shadow-md p-6">
+                <h2 class="text-2xl font-bold mb-4 text-main">About Peak Streams</h2>
+                <p class="text-gray-700 dark:text-gray-200 mb-2">
+                    Peak Streams is your go-to platform for watching popular live football streams.
+                </p>
+                <p class="text-gray-700 dark:text-gray-200">Our goal is to bring a clean, fast, and user-friendly
+                    experience for all football fans.</p>
+            </div>
+
+            <!-- Privacy Policy Page -->
+            <div v-if="currentPage==='privacy'" class="bg-white dark:bg-gray-800 rounded-xl shadow-md p-6">
+                <h2 class="text-2xl font-bold mb-4 text-main">Privacy Policy</h2>
+                <p class="text-gray-700 dark:text-gray-200 mb-2">We respect your privacy and do not store personal data.
+                    All streams are fetched from third-party sources.</p>
+                <p class="text-gray-700 dark:text-gray-200">Use Peak Streams responsibly. We are not responsible for the
+                    content of external streams.</p>
+            </div>
+
+            <!-- Contact Page -->
+            <div v-if="currentPage==='contact'" class="bg-white dark:bg-gray-800 rounded-xl shadow-md p-6">
+                <h2 class="text-2xl font-bold mb-4 text-main">Contact Us</h2>
+                <p class="text-gray-700 dark:text-gray-200 mb-2">Have questions or feedback? Reach us at <a
+                        href="mailto:teamallghostanon@gmail.com"
+                        class="underline text-accent">teamallghostanon@gmail.com</a>.</p>
+                <p class="text-gray-700 dark:text-gray-200">We`d love to hear from you!</p>
+            </div>
+
+        </main>
+
+<!-- Footer -->
+<footer :class="darkMode ? 'bg-gray-800 text-gray-400' : 'bg-white text-gray-600'" 
+        class="shadow-inner p-4 text-center">
+    <div class="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-center space-y-2 sm:space-y-0 sm:space-x-2">
+        <span>
+            Designed by 
+            <a href="https://github.com/ElectronSz" target="_blank" 
+               class="underline text-accent hover:text-main">ElectronSz</a> 
+            with ❤️ in Eswatini | &copy; {{ new Date().getFullYear() }} Peak Streams
+        </span>
+        
+        <a href="https://github.com/ElectronSz/peak-streams" target="_blank" 
+           class="flex items-center space-x-1 text-accent hover:text-main">
+            <!-- GitHub Icon -->
+            <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
+                <path fill-rule="evenodd" clip-rule="evenodd"
+                      d="M12 0C5.372 0 0 5.372 0 12c0 5.303 3.438 9.8 8.205 11.387.6.11.82-.26.82-.577v-2.234c-3.338.724-4.033-1.61-4.033-1.61-.546-1.387-1.333-1.756-1.333-1.756-1.09-.745.082-.729.082-.729 1.205.085 1.84 1.236 1.84 1.236 1.07 1.834 2.807 1.304 3.492.997.108-.775.418-1.305.76-1.605-2.665-.305-5.467-1.332-5.467-5.932 0-1.31.467-2.382 1.235-3.222-.124-.303-.535-1.523.117-3.176 0 0 1.008-.322 3.3 1.23a11.5 11.5 0 0 1 3-.404c1.02.005 2.046.138 3 .404 2.288-1.552 3.294-1.23 3.294-1.23.653 1.653.242 2.873.118 3.176.77.84 1.233 1.912 1.233 3.222 0 4.61-2.807 5.624-5.48 5.921.43.37.823 1.102.823 2.222v3.293c0 .32.218.694.825.576C20.565 21.796 24 17.3 24 12c0-6.628-5.372-12-12-12z"/>
+            </svg>
+            <span class="underline text-accent hover:text-main ml-2">Contribute on Github</span>
+        </a>
+
+        
+    </div>
+</footer>
+
+
+        <!-- Fullscreen Modal -->
+        <div v-if="selectedMatch"
+            class="fixed inset-0 bg-black bg-opacity-95 flex flex-col items-center justify-center z-50 p-4">
+
+            <!-- Close Button -->
+            <button @click="closeModal"
+                class="absolute top-4 right-4 text-white text-4xl font-bold hover:text-red-600 transition">&times;</button>
+
+            <!-- Match Info -->
+            <div class="text-center mb-4">
+                <h2 class="text-2xl font-bold text-white">{{ selectedMatch.title }}</h2>
+                <p class="text-red-500 text-3xl font-extrabold mt-2">
+                    {{ selectedMatch.viewers || 0 | numberWithCommas }} views
+                </p>
+                <p class="text-gray-300 mt-1 text-sm">
+                    {{ selectedMatch.league || 'Soccer' }} | {{ new Date(selectedMatch.date).toLocaleString() }}
+                </p>
+            </div>
+
+            <!-- Stream Video -->
+            <div v-if="streamUrl" class="w-full max-w-5xl h-[70vh] rounded-lg overflow-hidden shadow-lg">
+                <iframe :src="streamUrl" class="w-full h-full" frameborder="0" allowfullscreen
+                    allow="autoplay"></iframe>
+            </div>
+        </div>
+
+
+    </div>
+
+    <script>
+        const { createApp } = Vue;
+        createApp({
+            // Add inside createApp
+            filters: {
+                numberWithCommas(value) {
+                    if (!value) return '0';
+                    return value.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+                }
+            }
+            ,
+            data() {
+                return {
+                    matches: [],
+                    selectedMatch: null,
+                    streamUrl: '',
+                    tab: 'live',
+                    currentPage: 'home',
+                    currentPageNum: 1,
+                    perPage: 6,
+                    searchQuery: '',
+                    selectedLeague: '',
+                    darkMode: localStorage.getItem('darkMode') === 'true',
+                    favorites: JSON.parse(localStorage.getItem('favorites') || '[]')
+                }
+            },
+            mounted() {
+                this.fetchMatches();
+                setInterval(() => {
+                    if (this.tab === 'upcoming') this.matches = [...this.matches];
+                    this.notifyLiveMatches();
+                }, 1000);
+                window.addEventListener('hashchange', () => {
+                    const matchId = window.location.hash.slice(1);
+                    if (matchId) this.openMatch(matchId);
+                });
+            },
+            computed: {
+                filteredMatches() {
+                    const now = Date.now();
+                    let result = this.matches.filter(match => match.popular)
+                        .filter(match => this.tab === 'live' ? match.date <= now : match.date > now);
+                    if (this.searchQuery.trim()) {
+                        const q = this.searchQuery.toLowerCase();
+                        result = result.filter(match => match.teams.home.name.toLowerCase().includes(q) || match.teams.away.name.toLowerCase().includes(q));
+                    }
+                    if (this.selectedLeague) result = result.filter(match => match.league === this.selectedLeague);
+                    return result.sort((a, b) => a.date - b.date);
+                },
+                uniqueLeagues() {
+                    return [...new Set(this.matches.map(m => m.league).filter(Boolean))];
+                },
+                groupedMatches() {
+                    const grouped = {};
+                    this.filteredMatches.forEach(match => {
+                        const league = match.league || 'Soccer';
+                        if (!grouped[league]) grouped[league] = [];
+                        grouped[league].push(match);
+                    });
+                    return grouped;
+                }
+            },
+            methods: {
+                async fetchMatches() {
+                    try {
+                        const res = await fetch('https://api.sportsrc.org/?data=matches&category=football');
+                        const data = await res.json();
+                        if (data.success) this.matches = data.data;
+                    } catch (err) {
+                        console.error('Failed to fetch matches:', err);
+                    }
+                },
+                paginated(matches) { const start = (this.currentPageNum - 1) * this.perPage; return matches.slice(start, start + this.perPage); },
+                totalPages(matches) { return Math.ceil(matches.length / this.perPage); },
+                async openMatch(matchId) {
+                    try {
+                        window.location.hash = matchId;
+                        const res = await fetch(`https://api.sportsrc.org/?data=detail&category=football&id=${matchId}`);
+                        const data = await res.json();
+                        if (data.success && data.data.sources.length) {
+                            this.selectedMatch = data.data;
+                            const lowestStream = data.data.sources[data.data.sources.length - 1];
+                            this.streamUrl = lowestStream.embedUrl + '?autoplay=1';
+                        }
+                    } catch (err) { console.error('Failed to fetch match stream:', err); }
+                },
+                closeModal() { this.selectedMatch = null; this.streamUrl = ''; window.location.hash = ''; },
+                matchStatus(match) { return match.date <= Date.now() ? 'bg-danger' : 'bg-main'; },
+                matchStatusText(match) { return match.date <= Date.now() ? 'LIVE' : 'UPCOMING'; },
+                countdown(matchDate) { const diff = matchDate - Date.now(); if (diff <= 0) return 'Starting...'; const hrs = Math.floor(diff / (1000 * 60 * 60)), mins = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60)), secs = Math.floor((diff % (1000 * 60)) / 1000); return `${hrs}h ${mins}m ${secs}s`; },
+                tooltipInfo(match) { return `HD: ${match.sources ? match.sources[0].hd : 'Yes'}, Viewers: ${match.sources ? match.sources[0].viewers : 'N/A'}, Date: ${new Date(match.date).toLocaleString()}`; },
+                navigate(page) { this.currentPage = page; window.scrollTo(0, 0); },
+                toggleDarkMode() { this.darkMode = !this.darkMode; localStorage.setItem('darkMode', this.darkMode); },
+                isFavorite(match) { return this.favorites.includes(match.id); },
+                toggleFavorite(match) { if (this.isFavorite(match)) { this.favorites = this.favorites.filter(id => id !== match.id); } else { this.favorites.push(match.id); } localStorage.setItem('favorites', JSON.stringify(this.favorites)); },
+                notifyLiveMatches() { if (!("Notification" in window)) return; if (Notification.permission !== "granted") Notification.requestPermission(); this.matches.forEach(match => { if (match.date <= Date.now() && !this.favoritesNotified?.includes(match.id) && this.isFavorite(match)) { new Notification(`⚽ ${match.title} is LIVE!`); this.favoritesNotified = this.favoritesNotified || []; this.favoritesNotified.push(match.id); } }); }
+            }
+        }).mount('#app');
+    </script>
+
+</body>
+
+</html>
